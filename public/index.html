@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <title>BrewBox (demo app)</title>
+  <style>
+    body { font-family: system-ui, sans-serif; max-width: 420px; margin: 40px auto; }
+    .banner { background: #fff3cd; padding: 8px; font-size: 13px; border-radius: 4px; }
+    dl { display: grid; grid-template-columns: 1fr auto; gap: 4px 12px; }
+    dd { margin: 0; text-align: right; }
+  </style>
+</head>
+<body>
+  <p class="banner">Fictional demo shop for a QA portfolio sample. Not a real store.</p>
+  <h1>BrewBox</h1>
+  <p>House Blend 1kg, $24.00</p>
+  <label>Quantity <input id="qty" type="number" min="1" value="1" /></label><br /><br />
+  <label>Coupon <input id="coupon" placeholder="SAVE10" /></label>
+  <button id="apply">Apply</button>
+  <p id="message" role="status"></p>
+  <dl>
+    <dt>Subtotal</dt><dd id="subtotal">$0.00</dd>
+    <dt>Shipping</dt><dd id="shipping">$0.00</dd>
+    <dt>Discount</dt><dd id="discount">-$0.00</dd>
+    <dt><strong>Total</strong></dt><dd id="total"><strong>$0.00</strong></dd>
+  </dl>
+  <script>
+    const money = (n) => '$' + n.toFixed(2);
+    async function refresh() {
+      const res = await fetch('/api/quote', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          sku: 'house',
+          qty: Number(document.getElementById('qty').value),
+          coupon: document.getElementById('coupon').value.trim(),
+        }),
+      });
+      const q = await res.json();
+      if (!res.ok) { document.getElementById('message').textContent = q.error; return; }
+      document.getElementById('message').textContent = q.discount > 0 ? 'Coupon applied' : '';
+      document.getElementById('subtotal').textContent = money(q.subtotal);
+      document.getElementById('shipping').textContent = money(q.shipping);
+      document.getElementById('discount').textContent = '-' + money(q.discount);
+      document.getElementById('total').textContent = money(q.total);
+    }
+    document.getElementById('apply').addEventListener('click', refresh);
+    document.getElementById('qty').addEventListener('change', refresh);
+    refresh();
+  </script>
+</body>
+</html>
