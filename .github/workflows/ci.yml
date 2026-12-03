@@ -1,0 +1,46 @@
+name: release-check
+
+on:
+  push:
+  pull_request:
+
+jobs:
+  healthy-build:
+    name: Healthy build must pass
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - run: npm test
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-healthy
+          path: playwright-report/
+
+  seeded-bug-build:
+    name: Seeded-bug build must be caught
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm ci
+      - run: npx playwright install --with-deps chromium
+      - name: Run checks against the deliberately broken build
+        run: |
+          if npm run test:buggy; then
+            echo "The release check did NOT catch the seeded defect."
+            exit 1
+          fi
+          echo "Release check caught the seeded defect, as intended."
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: report-seeded-bug
+          path: playwright-report/
